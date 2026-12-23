@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Contract Review Revision & Risk Memo Specification",
+  "description": "输入给 apply_track_changes.py 与 generate_risk_memo.py 的结构化 JSON 规范。",
+  "type": "object",
+  "definitions": {
+    "CommentObj": {
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        {
+          "type": "object",
+          "properties": {
+            "reason": { "type": "string", "description": "【修改理由】" },
+            "risk": { "type": "string", "description": "【潜在风险】" },
+            "suggestion": { "type": "string", "description": "【实务建议】" },
+            "level": { "type": "string", "enum": ["高风险", "中风险", "低风险", "提示"] }
+          },
+          "required": ["reason", "risk", "suggestion"]
+        }
+      ]
+    },
+    "EditOperation": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "type": "string",
+          "enum": ["replace", "insert_after", "delete", "insert_paragraph_after", "comment_only"]
+        },
+        "block_id": { "type": "string", "description": "来自 extract_contract.py 的稳定块 ID，如 P012 或 T01_R02_C01_P001" },
+        "match_text": { "type": "string", "description": "replace/delete/comment_only 时要精确匹配的原文子串" },
+        "anchor_text": { "type": "string", "description": "insert_after/insert_paragraph_after 时的定位子串" },
+        "replacement_text": { "type": "string", "description": "replace 时的新文本" },
+        "insert_text": { "type": "string", "description": "insert_after 时要插入的文本" },
+        "paragraph_text": { "type": "string", "description": "insert_paragraph_after 时要新增的段落文本" },
+        "occurrence": { "type": "integer", "minimum": 1, "default": 1 },
+        "comment": { "$ref": "#/definitions/CommentObj" }
+      },
+      "required": ["op"]
+    },
+    "RevisionSpec": {
+      "type": "object",
+      "properties": {
+        "contract_name": { "type": "string" },
+        "author": { "type": "string", "default": "合同审查律师" },
+        "date": { "type": "string", "description": "ISO 8601 UTC 时间戳，如 2026-12-23T10:00:00Z" },
+        "edits": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/EditOperation" }
+        }
+      },
+      "required": ["edits"]
+    },
+    "RiskMemoSpec": {
+      "type": "object",
+      "properties": {
+        "contract_name": { "type": "string" },
+        "doc_type": { "type": "string", "enum": ["风险提示", "法律意见书"], "default": "风险提示" },
+        "review_date": { "type": "string" },
+        "client_role": { "type": "string" },
+        "drafting_party": { "type": "string" },
+        "overall_risk": { "type": "string", "enum": ["高风险", "中风险", "低风险"] },
+        "verification_status": { "type": "string" },
+        "executive_summary": { "type": "string" },
+        "signing_recommendation": { "type": "string" },
+        "risks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "integer", "minimum": 1 },
+              "title": { "type": "string" },
+              "clause": { "type": "string" },
+              "level": { "type": "string", "enum": ["高风险", "中风险", "低风险"] },
+              "status": { "type": "string" },
+              "analysis": { "type": "string" },
+              "suggestion": { "type": "string" },
+              "linked_clauses": { "type": "string" }
+            },
+            "required": ["id", "title", "clause", "level", "analysis", "suggestion"]
+          }
+        },
+        "pending_verifications": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "item": { "type": "string" },
+              "status": { "type": "string" },
+              "channel": { "type": "string" }
+            },
+            "required": ["item", "status"]
+          }
+        },
+        "operational_notes": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "disclaimer": { "type": "string" }
+      },
+      "required": ["contract_name", "review_date", "risks"]
+    }
+  }
+}
